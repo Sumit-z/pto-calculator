@@ -1,0 +1,360 @@
+---
+---
+<div class="border border-[#222222] bg-[#121212] rounded-lg p-6 space-y-4">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+    <div class="space-y-1">
+      <h3 class="font-mono text-xs uppercase text-white tracking-widest font-semibold">PTO Balance Timeline</h3>
+      <p class="text-xs text-[#888888]">Visual projection of your accrued vs. simulated leave balance.</p>
+    </div>
+    <!-- Interactive stats badge -->
+    <div class="flex gap-4 text-xs font-mono">
+      <div>
+        <span class="text-[#888888]">Peak Balance:</span>
+        <span id="stat-peak" class="text-white font-medium ml-1">0.00h</span>
+      </div>
+      <div>
+        <span class="text-[#888888]">Ending Balance:</span>
+        <span id="stat-end" class="text-white font-medium ml-1">0.00h</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chart Container -->
+  <div class="relative w-full h-[220px] sm:h-[280px] select-none" id="chart-widget-container">
+    <!-- Y-axis labels -->
+    <div class="absolute left-0 top-2 bottom-6 w-9 flex flex-col justify-between text-[9px] font-mono text-[#888888] text-right pr-2">
+      <span id="chart-y-max">120h</span>
+      <span id="chart-y-mid">60h</span>
+      <span id="chart-y-min">0h</span>
+    </div>
+    
+    <!-- Canvas Frame -->
+    <div class="absolute left-10 right-0 top-0 bottom-6 bg-black border border-[#222222] rounded-lg overflow-hidden">
+      <!-- SVG Canvas -->
+      <svg id="timeline-svg" class="w-full h-full cursor-crosshair block">
+        <defs>
+          <linearGradient id="chart-gradient" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0070f3" stop-opacity="0.25"></stop>
+            <stop offset="100%" stop-color="#0070f3" stop-opacity="0.00"></stop>
+          </linearGradient>
+          <linearGradient id="line-gradient" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#007cf0"></stop>
+            <stop offset="50%" stop-color="#7928ca"></stop>
+            <stop offset="100%" stop-color="#ff0080"></stop>
+          </linearGradient>
+        </defs>
+
+        <!-- Grid Lines -->
+        <g id="chart-grid" stroke="#111111" stroke-width="1"></g>
+        
+        <!-- Rollover Cap Line -->
+        <line id="cap-line" stroke="#ea580c" stroke-dasharray="3 3" stroke-width="1.5" class="hidden"></line>
+
+        <!-- SVG Paths -->
+        <path id="timeline-area" fill="url(#chart-gradient)"></path>
+        <path id="timeline-line" fill="none" stroke="url(#line-gradient)" stroke-width="2"></path>
+        
+        <!-- Leave Dips Markers -->
+        <g id="timeline-leaves-markers" stroke="#ff4d4d" stroke-width="1"></g>
+
+        <!-- Hover Guideline & Dot -->
+        <line id="hover-line" stroke="#333333" stroke-width="1.5" stroke-dasharray="2 2" class="opacity-0 transition-opacity duration-150"></line>
+        <circle id="hover-dot" r="4.5" fill="#ffffff" stroke="#0070f3" stroke-width="2" class="opacity-0 transition-opacity duration-150"></circle>
+      </svg>
+      
+      <!-- Interactive Tooltip Overlay -->
+      <div id="chart-tooltip" class="absolute opacity-0 pointer-events-none bg-black/90 border border-[#333333] rounded-md p-3 text-[11px] font-mono text-[#ededed] shadow-2xl transition-opacity duration-150 z-30 min-w-[140px] backdrop-blur-sm">
+        <div id="tooltip-date" class="font-bold text-[#888888] pb-1 border-b border-[#222222]"></div>
+        <div id="tooltip-balance" class="text-white font-medium mt-1.5 flex justify-between">
+          <span>Balance:</span>
+          <span class="text-white font-bold text-right" id="tooltip-bal-val"></span>
+        </div>
+        <div id="tooltip-events" class="text-[#ff4d4d] mt-1 hidden text-right uppercase text-[9px] font-bold tracking-wider"></div>
+      </div>
+    </div>
+    
+    <!-- X-axis Labels -->
+    <div class="absolute left-10 right-0 bottom-0 h-5 flex justify-between text-[9px] font-mono text-[#888888] pt-1">
+      <span id="chart-x-start">Start</span>
+      <span id="chart-x-mid">Mid</span>
+      <span id="chart-x-end">End</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  interface ChartDataPoint {
+    date: Date;
+    balance: number;
+    eventName?: string;
+  }
+
+  declare global {
+    interface Window {
+      drawTimelineChart: (points: ChartDataPoint[], capValue?: number) => void;
+    }
+  }
+
+  // Active dataset variable
+  let activePoints: ChartDataPoint[] = [];
+  let activeCap: number | undefined = undefined;
+
+  const svg = document.getElementById('timeline-svg') as unknown as SVGSVGElement & HTMLElement;
+  const gridGroup = document.getElementById('chart-grid') as HTMLElement;
+  const capLine = document.getElementById('cap-line') as HTMLElement;
+  const pathArea = document.getElementById('timeline-area') as HTMLElement;
+  const pathLine = document.getElementById('timeline-line') as HTMLElement;
+  const markersGroup = document.getElementById('timeline-leaves-markers') as HTMLElement;
+  
+  const hoverLine = document.getElementById('hover-line') as HTMLElement;
+  const hoverDot = document.getElementById('hover-dot') as HTMLElement;
+  const tooltip = document.getElementById('chart-tooltip') as HTMLElement;
+  const tooltipDate = document.getElementById('tooltip-date') as HTMLElement;
+  const tooltipBalVal = document.getElementById('tooltip-bal-val') as HTMLElement;
+  const tooltipEvents = document.getElementById('tooltip-events') as HTMLElement;
+  
+  const yMaxLabel = document.getElementById('chart-y-max') as HTMLElement;
+  const yMidLabel = document.getElementById('chart-y-mid') as HTMLElement;
+  const yMinLabel = document.getElementById('chart-y-min') as HTMLElement;
+
+  const xStartLabel = document.getElementById('chart-x-start') as HTMLElement;
+  const xMidLabel = document.getElementById('chart-x-mid') as HTMLElement;
+  const xEndLabel = document.getElementById('chart-x-end') as HTMLElement;
+
+  const statPeak = document.getElementById('stat-peak') as HTMLElement;
+  const statEnd = document.getElementById('stat-end') as HTMLElement;
+
+  // Draw timeline function
+  window.drawTimelineChart = (points: ChartDataPoint[], capValue?: number) => {
+    activePoints = points;
+    activeCap = capValue;
+
+    if (!points || points.length === 0) {
+      // Clear paths
+      pathArea.setAttribute('d', '');
+      pathLine.setAttribute('d', '');
+      markersGroup.innerHTML = '';
+      gridGroup.innerHTML = '';
+      capLine.classList.add('hidden');
+      return;
+    }
+
+    const width = svg.clientWidth || 800;
+    const height = svg.clientHeight || 300;
+
+    // Get max/min bounds
+    const balances = points.map(p => p.balance);
+    let maxBalance = Math.max(...balances, 10); // at least 10h for height scale
+    if (capValue && capValue > maxBalance) {
+      maxBalance = capValue;
+    }
+    const minBalance = 0;
+    
+    // Inflate max balance slightly for top padding
+    maxBalance = Math.ceil(maxBalance * 1.15);
+
+    // Update Y Labels
+    yMaxLabel.textContent = `${maxBalance.toFixed(0)}h`;
+    yMidLabel.textContent = `${(maxBalance / 2).toFixed(0)}h`;
+    yMinLabel.textContent = `0h`;
+
+    // Update X Labels (Start, Mid, End)
+    const startDate = points[0].date;
+    const endDate = points[points.length - 1].date;
+    const midDate = new Date(startDate.getTime() + (endDate.getTime() - startDate.getTime()) / 2);
+
+    xStartLabel.textContent = formatDateLabel(startDate);
+    xMidLabel.textContent = formatDateLabel(midDate);
+    xEndLabel.textContent = formatDateLabel(endDate);
+
+    // Update summary stats
+    const peak = Math.max(...balances);
+    const ending = balances[balances.length - 1];
+    statPeak.textContent = `${peak.toFixed(2)}h`;
+    statEnd.textContent = `${ending.toFixed(2)}h`;
+
+    // Map data points to SVG coordinates
+    const timeStart = startDate.getTime();
+    const timeRange = endDate.getTime() - timeStart || 1;
+    const balanceRange = maxBalance - minBalance;
+
+    const coords = points.map(p => {
+      const x = ((p.date.getTime() - timeStart) / timeRange) * width;
+      const y = height - ((p.balance - minBalance) / balanceRange) * height;
+      return { x, y, point: p };
+    });
+
+    // Draw Grid Lines (horizontal steps)
+    gridGroup.innerHTML = '';
+    const horizontalGridSteps = 4;
+    for (let i = 1; i < horizontalGridSteps; i++) {
+      const gridY = (height / horizontalGridSteps) * i;
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', '0');
+      line.setAttribute('y1', gridY.toString());
+      line.setAttribute('x2', width.toString());
+      line.setAttribute('y2', gridY.toString());
+      gridGroup.appendChild(line);
+    }
+
+    // Draw Rollover Cap Line
+    if (capValue !== undefined && capValue > 0) {
+      const capY = height - ((capValue - minBalance) / balanceRange) * height;
+      capLine.setAttribute('x1', '0');
+      capLine.setAttribute('y1', capY.toString());
+      capLine.setAttribute('x2', width.toString());
+      capLine.setAttribute('y2', capY.toString());
+      capLine.classList.remove('hidden');
+    } else {
+      capLine.classList.add('hidden');
+    }
+
+    // Build path strings
+    let linePathStr = '';
+    let areaPathStr = '';
+
+    if (coords.length > 0) {
+      linePathStr = `M ${coords[0].x} ${coords[0].y}`;
+      areaPathStr = `M ${coords[0].x} ${height} L ${coords[0].x} ${coords[0].y}`;
+
+      for (let i = 1; i < coords.length; i++) {
+        linePathStr += ` L ${coords[i].x} ${coords[i].y}`;
+        areaPathStr += ` L ${coords[i].x} ${coords[i].y}`;
+      }
+
+      areaPathStr += ` L ${coords[coords.length - 1].x} ${height} Z`;
+    }
+
+    pathLine.setAttribute('d', linePathStr);
+    pathArea.setAttribute('d', areaPathStr);
+
+    // Draw planned leave marker points
+    markersGroup.innerHTML = '';
+    coords.forEach(coord => {
+      if (coord.point.eventName) {
+        // Draw a small red vertical dip marker line
+        const markerLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        markerLine.setAttribute('x1', coord.x.toString());
+        markerLine.setAttribute('y1', coord.y.toString());
+        markerLine.setAttribute('x2', coord.x.toString());
+        markerLine.setAttribute('y2', height.toString());
+        markerLine.setAttribute('stroke-dasharray', '2 2');
+        markersGroup.appendChild(markerLine);
+
+        // Draw a small circle dot at the dip
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('cx', coord.x.toString());
+        circle.setAttribute('cy', coord.y.toString());
+        circle.setAttribute('r', '3.5');
+        circle.setAttribute('fill', '#ff4d4d');
+        markersGroup.appendChild(circle);
+      }
+    });
+  };
+
+  // Hover interactivity
+  svg.addEventListener('mousemove', (e) => {
+    if (activePoints.length === 0) return;
+
+    const rect = svg.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const width = svg.clientWidth || 800;
+    const height = svg.clientHeight || 300;
+
+    // Map mouse X to closest data point
+    const timeStart = activePoints[0].date.getTime();
+    const endDate = activePoints[activePoints.length - 1].date;
+    const timeRange = endDate.getTime() - timeStart || 1;
+
+    const hoveredPct = mouseX / width;
+    const hoveredTime = timeStart + hoveredPct * timeRange;
+
+    // Find nearest point
+    let closestIndex = 0;
+    let minDiff = Infinity;
+
+    for (let i = 0; i < activePoints.length; i++) {
+      const diff = Math.abs(activePoints[i].date.getTime() - hoveredTime);
+      if (diff < minDiff) {
+        minDiff = diff;
+        closestIndex = i;
+      }
+    }
+
+    const closestPoint = activePoints[closestIndex];
+    
+    // Map point back to coordinate space
+    const ptX = ((closestPoint.date.getTime() - timeStart) / timeRange) * width;
+    
+    const balances = activePoints.map(p => p.balance);
+    let maxBalance = Math.max(...balances, 10);
+    if (activeCap && activeCap > maxBalance) maxBalance = activeCap;
+    maxBalance = Math.ceil(maxBalance * 1.15);
+    
+    const ptY = height - (closestPoint.balance / maxBalance) * height;
+
+    // Update guidelines
+    hoverLine.setAttribute('x1', ptX.toString());
+    hoverLine.setAttribute('y1', '0');
+    hoverLine.setAttribute('x2', ptX.toString());
+    hoverLine.setAttribute('y2', height.toString());
+    hoverLine.classList.remove('opacity-0');
+
+    hoverDot.setAttribute('cx', ptX.toString());
+    hoverDot.setAttribute('cy', ptY.toString());
+    hoverDot.classList.remove('opacity-0');
+
+    // Update Tooltip content
+    tooltipDate.textContent = formatDateTooltip(closestPoint.date);
+    tooltipBalVal.textContent = `${closestPoint.balance.toFixed(2)} hrs`;
+    
+    if (closestPoint.eventName) {
+      tooltipEvents.innerHTML = `Leave: ${closestPoint.eventName}`;
+      tooltipEvents.classList.remove('hidden');
+    } else {
+      tooltipEvents.classList.add('hidden');
+    }
+
+    // Position tooltip
+    const tooltipWidth = tooltip.offsetWidth || 140;
+    const tooltipHeight = tooltip.offsetHeight || 80;
+    let toolX = ptX + 15;
+    let toolY = ptY - 15;
+
+    // Keep within bounds
+    if (toolX + tooltipWidth > width) {
+      toolX = ptX - tooltipWidth - 15;
+    }
+    if (toolY + tooltipHeight > height) {
+      toolY = height - tooltipHeight - 10;
+    }
+    if (toolY < 5) {
+      toolY = 5;
+    }
+
+    tooltip.style.left = `${toolX}px`;
+    tooltip.style.top = `${toolY}px`;
+    tooltip.classList.remove('opacity-0');
+  });
+
+  svg.addEventListener('mouseleave', () => {
+    hoverLine.classList.add('opacity-0');
+    hoverDot.classList.add('opacity-0');
+    tooltip.classList.add('opacity-0');
+  });
+
+  // Handle window resizing to keep chart sharp
+  window.addEventListener('resize', () => {
+    if (activePoints.length > 0) {
+      window.drawTimelineChart(activePoints, activeCap);
+    }
+  });
+
+  function formatDateLabel(d: Date): string {
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  }
+
+  function formatDateTooltip(d: Date): string {
+    return d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+  }
+</script>

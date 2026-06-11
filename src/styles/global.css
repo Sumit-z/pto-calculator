@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+
+  --color-background: #000000;
+  --color-foreground: #ededed;
+  
+  --color-canvas-soft: #0a0a0a;
+  --color-canvas-card: #121212;
+  --color-canvas-card-hover: #1a1a1a;
+  --color-border-hairline: #222222;
+  --color-border-hairline-strong: #333333;
+  --color-muted-text: #888888;
+  
+  --color-vercel-cyan: #00dfd8;
+  --color-vercel-blue: #007cf0;
+  --color-vercel-purple: #7928ca;
+  --color-vercel-pink: #ff0080;
+  --color-vercel-red: #ff4d4d;
+  --color-vercel-amber: #f9cb28;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  
+  /* Accentuated elements styled for Vercel aesthetics */
+  h1, h2, h3, h4, h5, h6 {
+    letter-spacing: -0.03em;
+    font-weight: 600;
+    color: #ffffff;
+  }
+
+  /* Custom input styles for clean form styling */
+  input[type="number"],
+  input[type="date"],
+  select {
+    color-scheme: dark;
+  }
+}
+
+/* Custom styles for the atmospheric Vercel mesh gradient glow */
+.mesh-gradient-bg {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 1400px;
+  height: 500px;
+  background-image: 
+    radial-gradient(at 50% 0%, rgba(0, 124, 240, 0.15) 0%, transparent 50%),
+    radial-gradient(at 30% 20%, rgba(121, 40, 202, 0.1) 0%, transparent 40%),
+    radial-gradient(at 70% 15%, rgba(255, 0, 128, 0.08) 0%, transparent 45%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Tabular numbers for clean numeric layout comparisons */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom styled scrollbars for Vercel scroll containers */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #2e2e2e;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3e3e3e;
+}

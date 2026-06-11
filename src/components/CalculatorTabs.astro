@@ -1,0 +1,84 @@
+---
+---
+<div class="w-full flex justify-center mb-8 border-b border-[#222222] pb-4">
+  <div class="inline-flex p-1 bg-[#111111] rounded-full border border-[#222222]" role="tablist" aria-label="Calculator Mode">
+    <button 
+      class="px-4 py-2 text-xs font-mono rounded-full bg-white text-black transition-all cursor-pointer font-medium focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+      role="tab"
+      aria-selected="true"
+      aria-controls="tracker-panel"
+      data-tab="tracker"
+      id="tab-tracker"
+    >
+      PTO Tracker & Projection
+    </button>
+    <button 
+      class="px-4 py-2 text-xs font-mono rounded-full text-[#888888] hover:text-white transition-all cursor-pointer font-medium focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+      role="tab"
+      aria-selected="false"
+      aria-controls="rate-panel"
+      data-tab="rate"
+      id="tab-rate"
+    >
+      Accrual Rate Estimator
+    </button>
+    <button 
+      class="px-4 py-2 text-xs font-mono rounded-full text-[#888888] hover:text-white transition-all cursor-pointer font-medium focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+      role="tab"
+      aria-selected="false"
+      aria-controls="hourly-panel"
+      data-tab="hourly"
+      id="tab-hourly"
+    >
+      Hours-Based Accrual
+    </button>
+  </div>
+</div>
+
+<script>
+  // Simple client-side tab switcher
+  const tabs = document.querySelectorAll('[role="tab"]');
+  const panels = document.querySelectorAll('[role="tabpanel"]');
+
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      // Set active tab styling
+      tabs.forEach(t => {
+        t.setAttribute('aria-selected', 'false');
+        t.classList.remove('bg-white', 'text-black');
+        t.classList.add('text-[#888888]');
+      });
+      tab.setAttribute('aria-selected', 'true');
+      tab.classList.remove('text-[#888888]');
+      tab.classList.add('bg-white', 'text-black');
+
+      // Show matching panel
+      const targetTab = tab.getAttribute('data-tab');
+      panels.forEach(panel => {
+        if (panel.id === `${targetTab}-panel`) {
+          panel.classList.remove('hidden');
+        } else {
+          panel.classList.add('hidden');
+        }
+      });
+    });
+    
+    // Accessibility: Keyboard navigation
+    tab.addEventListener('keydown', (e) => {
+      const keyboardEvent = e as KeyboardEvent;
+      const index = Array.from(tabs).indexOf(tab);
+      let nextIndex = index;
+      
+      if (keyboardEvent.key === 'ArrowRight') {
+        nextIndex = (index + 1) % tabs.length;
+      } else if (keyboardEvent.key === 'ArrowLeft') {
+        nextIndex = (index - 1 + tabs.length) % tabs.length;
+      }
+      
+      if (nextIndex !== index) {
+        (tabs[nextIndex] as HTMLElement).focus();
+        (tabs[nextIndex] as HTMLElement).click();
+      }
+    });
+  });
+</script>

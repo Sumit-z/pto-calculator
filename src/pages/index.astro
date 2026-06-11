@@ -1,11 +1,1042 @@
 ---
-import Welcome from '../components/Welcome.astro';
 import Layout from '../layouts/Layout.astro';
-
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+import CalculatorTabs from '../components/CalculatorTabs.astro';
+import TimelineChart from '../components/TimelineChart.astro';
+import LeavePlanner from '../components/LeavePlanner.astro';
 ---
 
-<Layout>
-	<Welcome />
+<Layout title="Online PTO Calculator | Vercel Inspired Accrual Planner">
+  <!-- Hero Section -->
+  <div class="text-center py-12 md:py-16 space-y-4 max-w-2xl mx-auto relative z-10">
+    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#222222] bg-[#111111] text-[10px] font-mono text-white">
+      <span class="w-1.5 h-1.5 rounded-full bg-vercel-cyan animate-pulse"></span>
+      <span>Live Calculator</span>
+    </div>
+    <h1 class="text-3xl md:text-5xl font-extrabold tracking-tight text-white font-sans text-pretty">
+      Calculate and project your PTO.
+    </h1>
+    <p class="text-sm md:text-base text-[#888888] font-sans max-w-lg mx-auto">
+      Manage accruals, simulate vacation schedules, and project your leave balances with our interactive timeline calculator.
+    </p>
+  </div>
+
+  <!-- Tabs Switcher -->
+  <CalculatorTabs />
+
+  <!-- Tab Panel 1: Tracker -->
+  <div id="tracker-panel" role="tabpanel" class="space-y-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <!-- Inputs Column -->
+      <div class="lg:col-span-4 border border-[#222222] bg-[#121212] rounded-lg p-6 space-y-6">
+        <div class="space-y-1">
+          <h3 class="font-mono text-xs uppercase text-white tracking-widest">Settings</h3>
+          <p class="text-xs text-[#888888]">Configure your organization's leave policies.</p>
+        </div>
+
+        <div class="space-y-4 font-mono text-xs">
+          <!-- Start Date -->
+          <div class="space-y-2">
+            <label for="track-start-date" class="block text-[#888888]">Calculation Start Date</label>
+            <input 
+              type="date" 
+              id="track-start-date" 
+              value="2026-01-01"
+              class="w-full h-9 px-3 rounded-md border border-[#222222] bg-black text-white focus:border-white focus:outline-none transition-colors"
+            />
+          </div>
+
+          <!-- Target Date -->
+          <div class="space-y-2">
+            <label for="track-target-date" class="block text-[#888888]">Projection Target Date</label>
+            <input 
+              type="date" 
+              id="track-target-date" 
+              value="2026-12-31"
+              class="w-full h-9 px-3 rounded-md border border-[#222222] bg-black text-white focus:border-white focus:outline-none transition-colors"
+            />
+          </div>
+
+          <!-- Starting Balance -->
+          <div class="space-y-2">
+            <label for="track-starting-bal" class="block text-[#888888]">Starting Balance (Hours)</label>
+            <input 
+              type="number" 
+              id="track-starting-bal" 
+              value="24"
+              min="0"
+              step="0.5"
+              class="w-full h-9 px-3 rounded-md border border-[#222222] bg-black text-white focus:border-white focus:outline-none transition-colors"
+            />
+          </div>
+
+          <!-- Accrual Rate -->
+          <div class="space-y-2">
+            <label for="track-accrual-rate" class="block text-[#888888]">Accrual Rate (Hours/Period)</label>
+            <input 
+              type="number" 
+              id="track-accrual-rate" 
+              value="4"
+              min="0"
+              step="0.01"
+              class="w-full h-9 px-3 rounded-md border border-[#222222] bg-black text-white focus:border-white focus:outline-none transition-colors"
+            />
+          </div>
+
+          <!-- Accrual Frequency -->
+          <div class="space-y-2">
+            <label for="track-frequency" class="block text-[#888888]">Accrual Frequency</label>
+            <select 
+              id="track-frequency"
+              class="w-full h-9 px-3 rounded-md border border-[#222222] bg-black text-white focus:border-white focus:outline-none transition-colors cursor-pointer"
+            >
+              <option value="weekly">Weekly (52 / year)</option>
+              <option value="biweekly" selected>Bi-weekly (26 / year)</option>
+              <option value="semimonthly">Semi-monthly (24 / year)</option>
+              <option value="monthly">Monthly (12 / year)</option>
+              <option value="quarterly">Quarterly (4 / year)</option>
+              <option value="yearly">Yearly (1 / year)</option>
+            </select>
+          </div>
+
+          <!-- Accrual Timing -->
+          <div class="space-y-2">
+            <span class="block text-[#888888] mb-2">Accrual Occurs At</span>
+            <div class="flex p-0.5 bg-black rounded-md border border-[#222222]">
+              <button 
+                type="button"
+                id="btn-timing-start"
+                class="flex-1 py-1.5 rounded text-center transition-colors cursor-pointer bg-white text-black font-semibold"
+              >
+                Start
+              </button>
+              <button 
+                type="button"
+                id="btn-timing-end"
+                class="flex-1 py-1.5 rounded text-center transition-colors cursor-pointer text-[#888888] hover:text-white"
+              >
+                End
+              </button>
+            </div>
+          </div>
+
+          <!-- Carry-over Cap -->
+          <div class="space-y-2">
+            <label for="track-rollover-cap" class="block text-[#888888]">Rollover / Carry-over Cap (Hours)</label>
+            <input 
+              type="number" 
+              id="track-rollover-cap" 
+              value="40"
+              min="0"
+              step="1"
+              class="w-full h-9 px-3 rounded-md border border-[#222222] bg-black text-white focus:border-white focus:outline-none transition-colors"
+            />
+          </div>
+
+          <!-- Rollover Frequency -->
+          <div class="space-y-2">
+            <label for="track-rollover-rule" class="block text-[#888888]">Rollover Schedule</label>
+            <select 
+              id="track-rollover-rule"
+              class="w-full h-9 px-3 rounded-md border border-[#222222] bg-black text-white focus:border-white focus:outline-none transition-colors cursor-pointer"
+            >
+              <option value="jan1" selected>Annually on Jan 1st</option>
+              <option value="anniversary">Hire Date Anniversary</option>
+              <option value="none">No Rollover Cap</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chart & Results Column -->
+      <div class="lg:col-span-8 space-y-6">
+        <!-- Key Metrics Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="border border-[#222222] bg-[#121212] rounded-lg p-5 flex flex-col justify-between h-28">
+            <span class="font-mono text-[10px] uppercase text-[#888888] tracking-wider">Projected Ending Balance</span>
+            <span id="metric-ending-bal" class="text-3xl font-extrabold text-white tracking-tight tabular-nums">0.00h</span>
+          </div>
+          <div class="border border-[#222222] bg-[#121212] rounded-lg p-5 flex flex-col justify-between h-28">
+            <span class="font-mono text-[10px] uppercase text-[#888888] tracking-wider">Simulated Leaves Taken</span>
+            <span id="metric-leaves-used" class="text-3xl font-extrabold text-[#ff4d4d] tracking-tight tabular-nums">0h</span>
+          </div>
+          <div class="border border-[#222222] bg-[#121212] rounded-lg p-5 flex flex-col justify-between h-28">
+            <span class="font-mono text-[10px] uppercase text-[#888888] tracking-wider">Projected Rollover Loss</span>
+            <span id="metric-rollover-lost" class="text-3xl font-extrabold text-vercel-amber tracking-tight tabular-nums">0.00h</span>
+          </div>
+        </div>
+
+        <!-- SVG Timeline Chart -->
+        <TimelineChart />
+
+        <!-- Export tools row -->
+        <div class="flex flex-wrap items-center justify-between gap-4 border border-[#222222] bg-[#121212] rounded-lg px-6 py-4">
+          <span class="text-xs text-[#888888] font-mono">Simulations are processed instantenously client-side.</span>
+          <div class="flex gap-3">
+            <button 
+              type="button" 
+              id="btn-copy-report"
+              class="h-8 px-4 rounded-md border border-[#222222] bg-black hover:bg-[#111111] hover:border-[#333333] text-xs font-mono text-white transition-colors cursor-pointer flex items-center gap-1.5"
+            >
+              Copy Report
+            </button>
+            <button 
+              type="button" 
+              id="btn-export-csv"
+              class="h-8 px-4 rounded-md bg-white text-black hover:bg-[#eaeaea] text-xs font-mono font-medium transition-colors cursor-pointer flex items-center gap-1.5"
+            >
+              Export CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- Leave Planner Widget -->
+        <LeavePlanner />
+      </div>
+    </div>
+
+    <!-- Full Accrual Schedule Table -->
+    <div class="border border-[#222222] bg-[#121212] rounded-lg p-6 space-y-4">
+      <div class="space-y-1">
+        <h3 class="font-mono text-xs uppercase text-white tracking-widest">Accrual Schedule Table</h3>
+        <p class="text-xs text-[#888888]">Chronological log of calculations, accrual increments, vacation deductions, and rollover caps.</p>
+      </div>
+
+      <div class="overflow-x-auto border border-[#222222] rounded-md bg-black max-h-[350px]">
+        <table class="w-full border-collapse text-left text-xs font-mono" id="schedule-table">
+          <thead class="sticky top-0 z-10">
+            <tr class="border-b border-[#222222] bg-[#0a0a0a] text-[#888888]">
+              <th class="p-3 font-medium">Event Date</th>
+              <th class="p-3 font-medium">Transaction Type</th>
+              <th class="p-3 font-medium text-right">Change (Hours)</th>
+              <th class="p-3 font-medium text-right">Running Balance</th>
+              <th class="p-3 font-medium">Notes</th>
+            </tr>
+          </thead>
+          <tbody id="schedule-list-body" class="divide-y divide-[#222222]">
+            <!-- Dynamic rows -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab Panel 2: Accrual Rate Estimator -->
+  <div id="rate-panel" role="tabpanel" class="hidden max-w-2xl mx-auto border border-[#222222] bg-[#121212] rounded-lg p-6 md:p-8 space-y-8">
+    <div class="space-y-2">
+      <h2 class="text-xl font-bold text-white tracking-tight font-sans">Accrual Rate Estimator</h2>
+      <p class="text-xs text-[#888888]">Determine the exact rate accrued per pay period based on your annual time off quota.</p>
+    </div>
+
+    <form id="rate-estimator-form" class="space-y-4 font-mono text-xs" novalidate>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="space-y-2">
+          <label for="est-annual-pto" class="block text-[#888888]">Annual PTO Allowance</label>
+          <input 
+            type="number" 
+            id="est-annual-pto" 
+            value="15"
+            min="1"
+            class="w-full h-9 px-3 rounded-md border border-[#222222] bg-black text-white focus:border-white focus:outline-none transition-colors"
+          />
+        </div>
+
+        <div class="space-y-2">
+          <label for="est-unit" class="block text-[#888888]">Quota Unit</label>
+          <select 
+            id="est-unit"
+            class="w-full h-9 px-3 rounded-md border border-[#222222] bg-black text-white focus:border-white focus:outline-none transition-colors cursor-pointer"
+          >
+            <option value="days" selected>Days</option>
+            <option value="hours">Hours</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="space-y-2">
+          <label for="est-frequency" class="block text-[#888888]">Pay / Accrual Frequency</label>
+          <select 
+            id="est-frequency"
+            class="w-full h-9 px-3 rounded-md border border-[#222222] bg-black text-white focus:border-white focus:outline-none transition-colors cursor-pointer"
+          >
+            <option value="weekly">Weekly (52 periods)</option>
+            <option value="biweekly" selected>Bi-weekly (26 periods)</option>
+            <option value="semimonthly">Semi-monthly (24 periods)</option>
+            <option value="monthly">Monthly (12 periods)</option>
+            <option value="quarterly">Quarterly (4 periods)</option>
+            <option value="yearly">Yearly (1 period)</option>
+          </select>
+        </div>
+
+        <div class="space-y-2">
+          <label for="est-day-hours" class="block text-[#888888]">Daily Working Hours</label>
+          <input 
+            type="number" 
+            id="est-day-hours" 
+            value="8"
+            min="1"
+            max="24"
+            class="w-full h-9 px-3 rounded-md border border-[#222222] bg-black text-white focus:border-white focus:outline-none transition-colors"
+          />
+        </div>
+      </div>
+    </form>
+
+    <div class="border-t border-[#222222] pt-6 space-y-6">
+      <div class="text-[10px] font-mono uppercase text-[#888888] tracking-wider">Calculation Results</div>
+      
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="bg-black border border-[#222222] rounded-md p-4 flex flex-col justify-between h-20">
+          <span class="text-[9px] font-mono text-[#888888]">Hours / Period</span>
+          <span id="rate-out-hours" class="text-xl font-bold text-white tabular-nums">4.62h</span>
+        </div>
+        <div class="bg-black border border-[#222222] rounded-md p-4 flex flex-col justify-between h-20">
+          <span class="text-[9px] font-mono text-[#888888]">Days / Period</span>
+          <span id="rate-out-days" class="text-xl font-bold text-white tabular-nums">0.58d</span>
+        </div>
+        <div class="bg-black border border-[#222222] rounded-md p-4 flex flex-col justify-between h-20">
+          <span class="text-[9px] font-mono text-[#888888]">Hourly equivalent</span>
+          <span id="rate-out-hourly-eq" class="text-xl font-bold text-white tabular-nums">0.058h</span>
+        </div>
+        <div class="bg-black border border-[#222222] rounded-md p-4 flex flex-col justify-between h-20">
+          <span class="text-[9px] font-mono text-[#888888]">Annual Quota</span>
+          <span id="rate-out-quota" class="text-xl font-bold text-white tabular-nums">120h</span>
+        </div>
+      </div>
+
+      <button 
+        type="button" 
+        id="btn-apply-rate"
+        class="w-full h-10 rounded-md bg-white text-black hover:bg-[#eaeaea] text-xs font-mono font-medium transition-colors cursor-pointer flex items-center justify-center"
+      >
+        Apply Rate to Tracker Settings
+      </button>
+    </div>
+  </div>
+
+  <!-- Tab Panel 3: Hours-Based Accrual -->
+  <div id="hourly-panel" role="tabpanel" class="hidden max-w-2xl mx-auto border border-[#222222] bg-[#121212] rounded-lg p-6 md:p-8 space-y-8">
+    <div class="space-y-2">
+      <h2 class="text-xl font-bold text-white tracking-tight font-sans">Hours-Based Accrual Calculator</h2>
+      <p class="text-xs text-[#888888]">Calculate cumulative PTO earned based on hourly timecards, with overtime adjustments.</p>
+    </div>
+
+    <form id="hourly-accrual-form" class="space-y-4 font-mono text-xs" novalidate>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="space-y-2">
+          <label for="hour-reg-worked" class="block text-[#888888]">Regular Hours Worked</label>
+          <input 
+            type="number" 
+            id="hour-reg-worked" 
+            value="160"
+            min="0"
+            class="w-full h-9 px-3 rounded-md border border-[#222222] bg-black text-white focus:border-white focus:outline-none transition-colors"
+          />
+        </div>
+
+        <div class="space-y-2">
+          <label for="hour-reg-rate" class="block text-[#888888]">PTO Rate (Hours Worked per 1h PTO)</label>
+          <input 
+            type="number" 
+            id="hour-reg-rate" 
+            value="30"
+            min="1"
+            class="w-full h-9 px-3 rounded-md border border-[#222222] bg-black text-white focus:border-white focus:outline-none transition-colors"
+          />
+        </div>
+      </div>
+
+      <!-- Overtime Toggle & Fields -->
+      <div class="border-t border-[#222222] pt-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-[#888888]">Include Overtime Accrual</span>
+          <button 
+            type="button" 
+            id="btn-ot-toggle"
+            class="h-6 px-2.5 rounded border border-[#222222] bg-black text-[10px] text-white hover:bg-[#111111] transition-colors cursor-pointer"
+          >
+            Enable Overtime
+          </button>
+        </div>
+
+        <div id="ot-inputs-grid" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="space-y-2">
+            <label for="hour-ot-worked" class="block text-[#888888]">Overtime Hours Worked</label>
+            <input 
+              type="number" 
+              id="hour-ot-worked" 
+              value="20"
+              min="0"
+              class="w-full h-9 px-3 rounded-md border border-[#222222] bg-black text-white focus:border-white focus:outline-none transition-colors"
+            />
+          </div>
+
+          <div class="space-y-2">
+            <label for="hour-ot-rate" class="block text-[#888888]">Overtime Multiplier (e.g. 1.5x PTO rate)</label>
+            <input 
+              type="number" 
+              id="hour-ot-rate" 
+              value="1.5"
+              min="0.1"
+              step="0.1"
+              class="w-full h-9 px-3 rounded-md border border-[#222222] bg-black text-white focus:border-white focus:outline-none transition-colors"
+            />
+          </div>
+        </div>
+      </div>
+    </form>
+
+    <div class="border-t border-[#222222] pt-6 space-y-6">
+      <div class="text-[10px] font-mono uppercase text-[#888888] tracking-wider">Calculation Results</div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-black border border-[#222222] rounded-md p-4 flex flex-col justify-between h-20">
+          <span class="text-[9px] font-mono text-[#888888]">Regular PTO Earned</span>
+          <span id="hourly-out-reg" class="text-xl font-bold text-white tabular-nums">5.33h</span>
+        </div>
+        <div class="bg-black border border-[#222222] rounded-md p-4 flex flex-col justify-between h-20">
+          <span class="text-[9px] font-mono text-[#888888]">Overtime PTO Earned</span>
+          <span id="hourly-out-ot" class="text-xl font-bold text-[#888888] tabular-nums">0.00h</span>
+        </div>
+        <div class="bg-black border border-[#222222] rounded-md p-4 flex flex-col justify-between h-20 border-vercel-cyan/30">
+          <span class="text-[9px] font-mono text-[#888888]">Total PTO Earned</span>
+          <span id="hourly-out-total" class="text-xl font-bold text-white tabular-nums">5.33h</span>
+        </div>
+      </div>
+
+      <button 
+        type="button" 
+        id="btn-apply-hourly"
+        class="w-full h-10 rounded-md bg-white text-black hover:bg-[#eaeaea] text-xs font-mono font-medium transition-colors cursor-pointer flex items-center justify-center"
+      >
+        Apply Earned as Tracker Starting Balance
+      </button>
+    </div>
+  </div>
+
+  <!-- Shared Notification Toast -->
+  <div 
+    id="toast-notification" 
+    class="fixed bottom-4 right-4 opacity-0 pointer-events-none bg-black border border-[#333333] rounded-md p-3 text-xs font-mono text-white shadow-2xl transition-all duration-300 transform translate-y-2 z-50 flex items-center gap-2"
+    role="status"
+    aria-live="polite"
+  >
+    <svg class="w-4 h-4 text-vercel-cyan" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+    </svg>
+    <span id="toast-message">Copied to clipboard!</span>
+  </div>
 </Layout>
+
+<script>
+  // Setup reactive calculations scripts
+  interface PlannedLeave {
+    id: string;
+    description: string;
+    startDate: string;
+    endDate: string;
+    hours: number;
+  }
+
+  interface TimelineEvent {
+    date: Date;
+    type: 'start' | 'accrual' | 'leave' | 'rollover';
+    amount: number;
+    eventName?: string;
+    priority: number; // For tie-breaking dates (1=rollover, 2=leave, 3=accrual)
+    note?: string;
+  }
+
+  declare global {
+    interface Window {
+      plannedLeaves: PlannedLeave[];
+      updateCalculations: () => void;
+      drawTimelineChart: (points: any[], capValue?: number) => void;
+    }
+  }
+
+  window.plannedLeaves = window.plannedLeaves || [];
+
+  // Tab 1 Inputs
+  const trackStartDateInput = document.getElementById('track-start-date') as HTMLInputElement;
+  const trackTargetDateInput = document.getElementById('track-target-date') as HTMLInputElement;
+  const trackStartingBalInput = document.getElementById('track-starting-bal') as HTMLInputElement;
+  const trackAccrualRateInput = document.getElementById('track-accrual-rate') as HTMLInputElement;
+  const trackFrequencySelect = document.getElementById('track-frequency') as HTMLSelectElement;
+  const trackRolloverCapInput = document.getElementById('track-rollover-cap') as HTMLInputElement;
+  const trackRolloverRuleSelect = document.getElementById('track-rollover-rule') as HTMLSelectElement;
+
+  // Accrual Timing buttons
+  const btnTimingStart = document.getElementById('btn-timing-start') as HTMLButtonElement;
+  const btnTimingEnd = document.getElementById('btn-timing-end') as HTMLButtonElement;
+  let accrualTiming: 'start' | 'end' = 'start';
+
+  // Metrics
+  const metricEndingBal = document.getElementById('metric-ending-bal') as HTMLElement;
+  const metricLeavesUsed = document.getElementById('metric-leaves-used') as HTMLElement;
+  const metricRolloverLost = document.getElementById('metric-rollover-lost') as HTMLElement;
+  const scheduleListBody = document.getElementById('schedule-list-body') as HTMLElement;
+
+  // Tab 2 Inputs
+  const estAnnualPtoInput = document.getElementById('est-annual-pto') as HTMLInputElement;
+  const estUnitSelect = document.getElementById('est-unit') as HTMLSelectElement;
+  const estFrequencySelect = document.getElementById('est-frequency') as HTMLSelectElement;
+  const estDayHoursInput = document.getElementById('est-day-hours') as HTMLInputElement;
+
+  // Tab 2 Outputs
+  const rateOutHours = document.getElementById('rate-out-hours') as HTMLElement;
+  const rateOutDays = document.getElementById('rate-out-days') as HTMLElement;
+  const rateOutHourlyEq = document.getElementById('rate-out-hourly-eq') as HTMLElement;
+  const rateOutQuota = document.getElementById('rate-out-quota') as HTMLElement;
+
+  // Tab 3 Inputs
+  const hourRegWorked = document.getElementById('hour-reg-worked') as HTMLInputElement;
+  const hourRegRate = document.getElementById('hour-reg-rate') as HTMLInputElement;
+  const hourOtWorked = document.getElementById('hour-ot-worked') as HTMLInputElement;
+  const hourOtRate = document.getElementById('hour-ot-rate') as HTMLInputElement;
+  const btnOtToggle = document.getElementById('btn-ot-toggle') as HTMLButtonElement;
+  const otInputsGrid = document.getElementById('ot-inputs-grid') as HTMLElement;
+  let otEnabled = false;
+
+  // Tab 3 Outputs
+  const hourlyOutReg = document.getElementById('hourly-out-reg') as HTMLElement;
+  const hourlyOutOt = document.getElementById('hourly-out-ot') as HTMLElement;
+  const hourlyOutTotal = document.getElementById('hourly-out-total') as HTMLElement;
+
+  // Toast
+  const toastNotification = document.getElementById('toast-notification') as HTMLElement;
+  const toastMessage = document.getElementById('toast-message') as HTMLElement;
+
+  // Timing Selection Toggle Handlers
+  btnTimingStart.addEventListener('click', () => {
+    accrualTiming = 'start';
+    btnTimingStart.className = "flex-1 py-1.5 rounded text-center transition-colors cursor-pointer bg-white text-black font-semibold";
+    btnTimingEnd.className = "flex-1 py-1.5 rounded text-center transition-colors cursor-pointer text-[#888888] hover:text-white";
+    window.updateCalculations();
+  });
+
+  btnTimingEnd.addEventListener('click', () => {
+    accrualTiming = 'end';
+    btnTimingEnd.className = "flex-1 py-1.5 rounded text-center transition-colors cursor-pointer bg-white text-black font-semibold";
+    btnTimingStart.className = "flex-1 py-1.5 rounded text-center transition-colors cursor-pointer text-[#888888] hover:text-white";
+    window.updateCalculations();
+  });
+
+  // Attach change event listeners to recalculate Tab 1
+  [
+    trackStartDateInput, trackTargetDateInput, trackStartingBalInput, 
+    trackAccrualRateInput, trackFrequencySelect, trackRolloverCapInput, 
+    trackRolloverRuleSelect
+  ].forEach(input => {
+    input.addEventListener('input', () => window.updateCalculations());
+    input.addEventListener('change', () => window.updateCalculations());
+  });
+
+  // Generator for accrual dates
+  function getAccrualDates(start: Date, end: Date, frequency: string): Date[] {
+    const dates: Date[] = [];
+    const current = new Date(start);
+
+    if (frequency === 'weekly') {
+      while (current <= end) {
+        dates.push(new Date(current));
+        current.setDate(current.getDate() + 7);
+      }
+    } else if (frequency === 'biweekly') {
+      while (current <= end) {
+        dates.push(new Date(current));
+        current.setDate(current.getDate() + 14);
+      }
+    } else if (frequency === 'monthly') {
+      while (current <= end) {
+        dates.push(new Date(current));
+        current.setMonth(current.getMonth() + 1);
+      }
+    } else if (frequency === 'quarterly') {
+      while (current <= end) {
+        dates.push(new Date(current));
+        current.setMonth(current.getMonth() + 3);
+      }
+    } else if (frequency === 'yearly') {
+      while (current <= end) {
+        dates.push(new Date(current));
+        current.setFullYear(current.getFullYear() + 1);
+      }
+    } else if (frequency === 'semimonthly') {
+      while (current <= end) {
+        const y = current.getFullYear();
+        const m = current.getMonth();
+        const first = new Date(y, m, 15);
+        // last day of month
+        const second = new Date(y, m + 1, 0);
+
+        if (first >= start && first <= end) dates.push(first);
+        if (second >= start && second <= end) dates.push(second);
+
+        current.setMonth(current.getMonth() + 1);
+        current.setDate(1);
+      }
+      dates.sort((a, b) => a.getTime() - b.getTime());
+    }
+
+    return dates;
+  }
+
+  // Generator for rollover check dates (e.g. every Jan 1st or anniversary date)
+  function getRolloverDates(start: Date, end: Date, rule: string): Date[] {
+    const dates: Date[] = [];
+    if (rule === 'none') return dates;
+
+    const current = new Date(start);
+
+    if (rule === 'jan1') {
+      let year = start.getFullYear();
+      if (start.getMonth() > 0 || start.getDate() > 1) {
+        year++; // Next Jan 1st
+      }
+      let rollover = new Date(year, 0, 1);
+      while (rollover <= end) {
+        dates.push(new Date(rollover));
+        year++;
+        rollover = new Date(year, 0, 1);
+      }
+    } else if (rule === 'anniversary') {
+      // Every 1 year after start date
+      let yearsAdded = 1;
+      let anniversary = new Date(start);
+      anniversary.setFullYear(start.getFullYear() + yearsAdded);
+      while (anniversary <= end) {
+        dates.push(new Date(anniversary));
+        yearsAdded++;
+        anniversary = new Date(start);
+        anniversary.setFullYear(start.getFullYear() + yearsAdded);
+      }
+    }
+
+    return dates;
+  }
+
+  // MAIN TRACKER CALCULATION LOGIC
+  window.updateCalculations = () => {
+    const startDateStr = trackStartDateInput.value;
+    const targetDateStr = trackTargetDateInput.value;
+    const startingBalance = parseFloat(trackStartingBalInput.value) || 0;
+    const accrualRate = parseFloat(trackAccrualRateInput.value) || 0;
+    const frequency = trackFrequencySelect.value;
+    const rolloverCap = parseFloat(trackRolloverCapInput.value) || 0;
+    const rolloverRule = trackRolloverRuleSelect.value;
+
+    const start = new Date(startDateStr);
+    const target = new Date(targetDateStr);
+
+    if (isNaN(start.getTime()) || isNaN(target.getTime()) || start > target) {
+      scheduleListBody.innerHTML = `
+        <tr>
+          <td colspan="5" class="p-8 text-center text-[#888888] italic">
+            Please enter valid start and target dates.
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    // Collect all scheduled events
+    const events: TimelineEvent[] = [];
+
+    // 1. Starting Balance event
+    events.push({
+      date: new Date(start),
+      type: 'start',
+      amount: startingBalance,
+      priority: 0,
+      note: 'Starting Balance initialization'
+    });
+
+    // 2. Accrual events
+    const accrualDates = getAccrualDates(start, target, frequency);
+    accrualDates.forEach(date => {
+      let finalDate = new Date(date);
+      // Adjust date if accrual occurs at the end of period
+      if (accrualTiming === 'end') {
+        if (frequency === 'weekly') finalDate.setDate(finalDate.getDate() + 6);
+        else if (frequency === 'biweekly') finalDate.setDate(finalDate.getDate() + 13);
+        else if (frequency === 'monthly') {
+          // Day before next period
+          const nextVal = new Date(finalDate);
+          nextVal.setMonth(nextVal.getMonth() + 1);
+          nextVal.setDate(0);
+          finalDate = nextVal;
+        } else if (frequency === 'quarterly') {
+          const nextVal = new Date(finalDate);
+          nextVal.setMonth(nextVal.getMonth() + 3);
+          nextVal.setDate(0);
+          finalDate = nextVal;
+        } else if (frequency === 'yearly') {
+          const nextVal = new Date(finalDate);
+          nextVal.setFullYear(nextVal.getFullYear() + 1);
+          nextVal.setDate(0);
+          finalDate = nextVal;
+        } else if (frequency === 'semimonthly') {
+          // If on 15th, end of period is 14th (or 15th depending on standard, but usually it's the period end day). Let's keep it same day or subtract 1.
+          finalDate.setDate(finalDate.getDate() - 1);
+        }
+      }
+
+      // Check if within bounds
+      if (finalDate >= start && finalDate <= target) {
+        events.push({
+          date: finalDate,
+          type: 'accrual',
+          amount: accrualRate,
+          priority: 3,
+          note: `PTO Accrual (+${accrualRate}h)`
+        });
+      }
+    });
+
+    // 3. Rollover / cap events
+    const rolloverDates = getRolloverDates(start, target, rolloverRule);
+    rolloverDates.forEach(date => {
+      events.push({
+        date: new Date(date),
+        type: 'rollover',
+        amount: 0,
+        priority: 1,
+        note: `Carry-over check (Cap: ${rolloverCap}h)`
+      });
+    });
+
+    // 4. Leave events
+    let simulatedLeavesHours = 0;
+    window.plannedLeaves.forEach(leave => {
+      const leaveStart = new Date(leave.startDate);
+      if (leaveStart >= start && leaveStart <= target) {
+        events.push({
+          date: leaveStart,
+          type: 'leave',
+          amount: -leave.hours,
+          eventName: leave.description,
+          priority: 2,
+          note: `Planned Leave: ${leave.description} (-${leave.hours}h)`
+        });
+        simulatedLeavesHours += leave.hours;
+      }
+    });
+
+    // Sort chronologically and by priority
+    events.sort((a, b) => {
+      const diff = a.date.getTime() - b.date.getTime();
+      if (diff !== 0) return diff;
+      return a.priority - b.priority;
+    });
+
+    // Process events chronologically to compute running balance
+    let currentBal = 0;
+    let totalLost = 0;
+    const timelineData: Array<{date: Date, balance: number, eventName?: string}> = [];
+    
+    // Initial point at start
+    timelineData.push({
+      date: new Date(start),
+      balance: startingBalance
+    });
+
+    scheduleListBody.innerHTML = '';
+
+    events.forEach((ev, idx) => {
+      let deltaStr = '';
+      let styleClass = '';
+      let runningStr = '';
+      let notes = ev.note || '';
+
+      if (ev.type === 'start') {
+        currentBal = ev.amount;
+        deltaStr = `+${ev.amount.toFixed(2)}`;
+        styleClass = 'text-vercel-cyan';
+      } else if (ev.type === 'accrual') {
+        currentBal += ev.amount;
+        deltaStr = `+${ev.amount.toFixed(2)}`;
+        styleClass = 'text-vercel-cyan';
+      } else if (ev.type === 'leave') {
+        currentBal += ev.amount;
+        deltaStr = `${ev.amount.toFixed(2)}`;
+        styleClass = 'text-[#ff4d4d]';
+      } else if (ev.type === 'rollover') {
+        if (rolloverRule !== 'none' && currentBal > rolloverCap) {
+          const lost = currentBal - rolloverCap;
+          totalLost += lost;
+          currentBal = rolloverCap;
+          deltaStr = `-${lost.toFixed(2)}`;
+          styleClass = 'text-vercel-amber font-bold';
+          notes += ` — Deducted ${lost.toFixed(2)}h excess PTO`;
+        } else {
+          deltaStr = '0.00';
+          styleClass = 'text-[#888888]';
+          notes += ' — Cap not exceeded';
+        }
+      }
+
+      runningStr = `${currentBal.toFixed(2)}h`;
+
+      // Update timelines
+      timelineData.push({
+        date: new Date(ev.date),
+        balance: currentBal,
+        eventName: ev.eventName
+      });
+
+      // Append row to Schedule Table
+      const row = document.createElement('tr');
+      row.className = 'hover:bg-[#111111] transition-colors';
+      row.innerHTML = `
+        <td class="p-3 text-[#ededed] whitespace-nowrap">${formatDate(ev.date)}</td>
+        <td class="p-3 uppercase text-[10px] tracking-wider font-semibold text-[#888888]">
+          <span class="inline-block px-1.5 py-0.5 rounded bg-[#161616] border border-[#222222]">
+            ${ev.type}
+          </span>
+        </td>
+        <td class="p-3 text-right tabular-nums ${styleClass}">${deltaStr}&nbsp;h</td>
+        <td class="p-3 text-right text-white font-bold tabular-nums">${runningStr}</td>
+        <td class="p-3 text-[#888888] truncate max-w-[200px]" title="${notes}">${notes}</td>
+      `;
+      scheduleListBody.appendChild(row);
+    });
+
+    // final target date point in timeline if missing
+    if (timelineData.length > 0 && timelineData[timelineData.length - 1].date.getTime() < target.getTime()) {
+      timelineData.push({
+        date: new Date(target),
+        balance: currentBal
+      });
+    }
+
+    // Update stats metrics
+    metricEndingBal.textContent = `${currentBal.toFixed(2)}h`;
+    metricLeavesUsed.textContent = `${simulatedLeavesHours}h`;
+    metricRolloverLost.textContent = `${totalLost.toFixed(2)}h`;
+
+    // Redraw SVG Chart
+    if (typeof window.drawTimelineChart === 'function') {
+      window.drawTimelineChart(timelineData, rolloverRule !== 'none' ? rolloverCap : undefined);
+    }
+  };
+
+  // Helper date formatting
+  function formatDate(d: Date): string {
+    return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  }
+
+  // ----------------------------------------------------
+  // TAB 2: ACCRUAL RATE ESTIMATOR LOGIC
+  // ----------------------------------------------------
+  function updateRateEstimator() {
+    const annualQuota = parseFloat(estAnnualPtoInput.value) || 0;
+    const unit = estUnitSelect.value;
+    const frequency = estFrequencySelect.value;
+    const hoursPerDay = parseFloat(estDayHoursInput.value) || 8;
+
+    let totalHours = annualQuota;
+    if (unit === 'days') {
+      totalHours = annualQuota * hoursPerDay;
+    }
+
+    let periods = 26; // biweekly
+    if (frequency === 'weekly') periods = 52;
+    else if (frequency === 'semimonthly') periods = 24;
+    else if (frequency === 'monthly') periods = 12;
+    else if (frequency === 'quarterly') periods = 4;
+    else if (frequency === 'yearly') periods = 1;
+
+    const hoursPerPeriod = totalHours / periods;
+    const daysPerPeriod = hoursPerPeriod / hoursPerDay;
+    const hourlyEquivalent = totalHours / (52 * 40); // Standard full-time hours in a year (2080h)
+
+    rateOutHours.textContent = `${hoursPerPeriod.toFixed(2)}h`;
+    rateOutDays.textContent = `${daysPerPeriod.toFixed(2)}d`;
+    rateOutHourlyEq.textContent = `${hourlyEquivalent.toFixed(4)}h`;
+    rateOutQuota.textContent = `${totalHours.toFixed(0)}h`;
+  }
+
+  [estAnnualPtoInput, estUnitSelect, estFrequencySelect, estDayHoursInput].forEach(el => {
+    el.addEventListener('input', updateRateEstimator);
+    el.addEventListener('change', updateRateEstimator);
+  });
+
+  // Apply button inside Rate Estimator
+  const btnApplyRate = document.getElementById('btn-apply-rate') as HTMLButtonElement;
+  btnApplyRate.addEventListener('click', () => {
+    // Read the estimated hours per period and frequency
+    const annualQuota = parseFloat(estAnnualPtoInput.value) || 0;
+    const unit = estUnitSelect.value;
+    const frequency = estFrequencySelect.value;
+    const hoursPerDay = parseFloat(estDayHoursInput.value) || 8;
+
+    let totalHours = annualQuota;
+    if (unit === 'days') {
+      totalHours = annualQuota * hoursPerDay;
+    }
+
+    let periods = 26;
+    if (frequency === 'weekly') periods = 52;
+    else if (frequency === 'semimonthly') periods = 24;
+    else if (frequency === 'monthly') periods = 12;
+    else if (frequency === 'quarterly') periods = 4;
+    else if (frequency === 'yearly') periods = 1;
+
+    const rate = totalHours / periods;
+
+    // Apply values to tracker settings
+    trackAccrualRateInput.value = rate.toFixed(2);
+    trackFrequencySelect.value = frequency;
+
+    // Switch tab back to Tracker
+    const tabTracker = document.getElementById('tab-tracker') as HTMLButtonElement;
+    tabTracker.click();
+
+    // Trigger calculation
+    window.updateCalculations();
+    showToast("Accrual rate applied to Tracker settings!");
+  });
+
+
+  // ----------------------------------------------------
+  // TAB 3: HOURS-BASED ACCRUAL LOGIC
+  // ----------------------------------------------------
+  function updateHourlyAccrual() {
+    const regHours = parseFloat(hourRegWorked.value) || 0;
+    const ptoRate = parseFloat(hourRegRate.value) || 30; // 1h per X hours
+    const otHours = parseFloat(hourOtWorked.value) || 0;
+    const otMult = parseFloat(hourOtRate.value) || 1.5;
+
+    const regEarned = regHours / ptoRate;
+    let otEarned = 0;
+    if (otEnabled) {
+      // Earned at multiplier rate: (otHours / ptoRate) * otMultiplier
+      otEarned = (otHours / ptoRate) * otMult;
+    }
+
+    const totalEarned = regEarned + otEarned;
+
+    hourlyOutReg.textContent = `${regEarned.toFixed(2)}h`;
+    hourlyOutOt.textContent = `${otEarned.toFixed(2)}h`;
+    hourlyOutTotal.textContent = `${totalEarned.toFixed(2)}h`;
+  }
+
+  btnOtToggle.addEventListener('click', () => {
+    otEnabled = !otEnabled;
+    if (otEnabled) {
+      btnOtToggle.textContent = 'Disable Overtime';
+      btnOtToggle.className = "h-6 px-2.5 rounded bg-white text-black text-[10px] hover:bg-[#eaeaea] transition-colors cursor-pointer font-bold";
+      otInputsGrid.classList.remove('hidden');
+    } else {
+      btnOtToggle.textContent = 'Enable Overtime';
+      btnOtToggle.className = "h-6 px-2.5 rounded border border-[#222222] bg-black text-[10px] text-white hover:bg-[#111111] transition-colors cursor-pointer";
+      otInputsGrid.classList.add('hidden');
+    }
+    updateHourlyAccrual();
+  });
+
+  [hourRegWorked, hourRegRate, hourOtWorked, hourOtRate].forEach(el => {
+    el.addEventListener('input', updateHourlyAccrual);
+    el.addEventListener('change', updateHourlyAccrual);
+  });
+
+  // Apply button inside Hours-Based
+  const btnApplyHourly = document.getElementById('btn-apply-hourly') as HTMLButtonElement;
+  btnApplyHourly.addEventListener('click', () => {
+    const regHours = parseFloat(hourRegWorked.value) || 0;
+    const ptoRate = parseFloat(hourRegRate.value) || 30;
+    const otHours = parseFloat(hourOtWorked.value) || 0;
+    const otMult = parseFloat(hourOtRate.value) || 1.5;
+
+    const regEarned = regHours / ptoRate;
+    const otEarned = otEnabled ? (otHours / ptoRate) * otMult : 0;
+    const total = regEarned + otEarned;
+
+    // Apply as Tracker starting balance
+    trackStartingBalInput.value = total.toFixed(2);
+
+    // Switch tab back to tracker
+    const tabTracker = document.getElementById('tab-tracker') as HTMLButtonElement;
+    tabTracker.click();
+
+    // Trigger calculation
+    window.updateCalculations();
+    showToast("PTO hours applied as Tracker Starting Balance!");
+  });
+
+
+  // ----------------------------------------------------
+  // EXPORT & REPORTING TOOLS
+  // ----------------------------------------------------
+  const btnCopyReport = document.getElementById('btn-copy-report') as HTMLButtonElement;
+  btnCopyReport.addEventListener('click', () => {
+    const start = trackStartDateInput.value;
+    const target = trackTargetDateInput.value;
+    const ending = metricEndingBal.textContent;
+    const rolloverLoss = metricRolloverLost.textContent;
+    const leavesUsed = metricLeavesUsed.textContent;
+
+    const text = `ONLINE PTO CALCULATOR REPORT
+-------------------------------
+Domain: onlineptocalculator.com
+Start Date: ${start}
+Target Date: ${target}
+Ending Projected Balance: ${ending}
+Rollover Loss Deductions: ${rolloverLoss}
+Planned Leaves Taken: ${leavesUsed}
+-------------------------------
+Simulated with onlineptocalculator.com`;
+
+    navigator.clipboard.writeText(text).then(() => {
+      showToast("Report summary copied to clipboard!");
+    });
+  });
+
+  const btnExportCsv = document.getElementById('btn-export-csv') as HTMLButtonElement;
+  btnExportCsv.addEventListener('click', () => {
+    const table = document.getElementById('schedule-table') as HTMLTableElement;
+    let csv = [];
+    const rows = table.querySelectorAll('tr');
+    
+    for (let i = 0; i < rows.length; i++) {
+      const row = [], cols = rows[i].querySelectorAll('td, th');
+      
+      for (let j = 0; j < cols.length; j++) {
+        // Clean up whitespace and units
+        let data = (cols[j] as HTMLElement).innerText.trim().replace(/h$/, '').replace(/\s/g, ' ');
+        // Escape quotes
+        data = data.replace(/"/g, '""');
+        row.push('"' + data + '"');
+      }
+      csv.push(row.join(','));
+    }
+    
+    const csvContent = "data:text/csv;charset=utf-8," + csv.join("\n");
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `pto-schedule-${trackStartDateInput.value}-to-${trackTargetDateInput.value}.csv`);
+    document.body.appendChild(link); // Required for FF
+    link.click();
+    document.body.removeChild(link);
+    showToast("Exported schedule CSV successfully!");
+  });
+
+  // Display Toast Alert utility
+  function showToast(msg: string) {
+    toastMessage.textContent = msg;
+    toastNotification.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-2');
+    toastNotification.classList.add('opacity-100', 'translate-y-0');
+
+    setTimeout(() => {
+      toastNotification.classList.remove('opacity-100', 'translate-y-0');
+      toastNotification.classList.add('opacity-0', 'pointer-events-none', 'translate-y-2');
+    }, 3000);
+  }
+
+  // Initial loads
+  updateRateEstimator();
+  updateHourlyAccrual();
+  window.updateCalculations();
+</script>

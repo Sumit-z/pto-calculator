@@ -1,0 +1,263 @@
+---
+---
+<div class="border border-[#222222] bg-[#121212] rounded-lg p-6 space-y-6">
+  <div class="space-y-1">
+    <h3 class="font-mono text-xs uppercase text-white tracking-widest">Vacation Planner</h3>
+    <p class="text-xs text-[#888888]">Simulate planned time off to project your future balances accurately.</p>
+  </div>
+
+  <!-- Leave Form -->
+  <form id="leave-form" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 items-end" novalidate>
+    <div class="space-y-2">
+      <label for="leave-name" class="block text-xs font-mono text-[#888888]">Description</label>
+      <input 
+        type="text" 
+        id="leave-name" 
+        name="description" 
+        placeholder="Trip to Hawaii…" 
+        class="w-full h-9 px-3 rounded-md border border-[#222222] bg-black text-white text-xs font-mono focus:border-white focus:outline-none transition-colors"
+        required
+      />
+    </div>
+
+    <div class="space-y-2">
+      <label for="leave-start" class="block text-xs font-mono text-[#888888]">Start Date</label>
+      <input 
+        type="date" 
+        id="leave-start" 
+        name="startDate" 
+        class="w-full h-9 px-3 rounded-md border border-[#222222] bg-black text-white text-xs font-mono focus:border-white focus:outline-none transition-colors"
+        required
+      />
+    </div>
+
+    <div class="space-y-2">
+      <label for="leave-end" class="block text-xs font-mono text-[#888888]">End Date</label>
+      <input 
+        type="date" 
+        id="leave-end" 
+        name="endDate" 
+        class="w-full h-9 px-3 rounded-md border border-[#222222] bg-black text-white text-xs font-mono focus:border-white focus:outline-none transition-colors"
+        required
+      />
+    </div>
+
+    <div class="space-y-2 flex gap-2">
+      <div class="flex-1 space-y-2">
+        <label for="leave-hours" class="block text-xs font-mono text-[#888888]">Hours</label>
+        <input 
+          type="number" 
+          id="leave-hours" 
+          name="hours" 
+          placeholder="40…" 
+          min="1"
+          class="w-full h-9 px-3 rounded-md border border-[#222222] bg-black text-white text-xs font-mono focus:border-white focus:outline-none transition-colors"
+          required
+        />
+      </div>
+      <button 
+        type="submit" 
+        class="h-9 px-4 rounded-md bg-white text-black hover:bg-[#eaeaea] text-xs font-mono font-medium transition-colors cursor-pointer flex items-center justify-center shrink-0"
+        id="btn-add-leave"
+      >
+        Add
+      </button>
+    </div>
+  </form>
+
+  <div id="leave-error" class="hidden text-xs text-[#ff4d4d] font-mono" role="alert"></div>
+
+  <!-- Leave List Table -->
+  <div class="space-y-2">
+    <div class="text-[10px] font-mono uppercase text-[#888888] tracking-wider">Planned Leave List</div>
+    <div class="overflow-x-auto border border-[#222222] rounded-md bg-black">
+      <table class="w-full border-collapse text-left text-xs font-mono" id="leave-table">
+        <thead>
+          <tr class="border-b border-[#222222] bg-[#0a0a0a] text-[#888888]">
+            <th class="p-3 font-medium">Description</th>
+            <th class="p-3 font-medium">Start Date</th>
+            <th class="p-3 font-medium">End Date</th>
+            <th class="p-3 font-medium text-right">Hours</th>
+            <th class="p-3 font-medium text-center w-16">Action</th>
+          </tr>
+        </thead>
+        <tbody id="leave-list-body" class="divide-y divide-[#222222]">
+          <!-- Dynmically populated leaves -->
+          <tr id="empty-leave-row">
+            <td colspan="5" class="p-8 text-center text-[#888888] italic">
+              No planned leave added yet. Simulate holidays above.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Shared type definition for planning leaves
+  interface PlannedLeave {
+    id: string;
+    description: string;
+    startDate: string;
+    endDate: string;
+    hours: number;
+  }
+
+  // Global state holder for leaves
+  declare global {
+    interface Window {
+      plannedLeaves: PlannedLeave[];
+      updateCalculations: () => void;
+    }
+  }
+
+  window.plannedLeaves = window.plannedLeaves || [];
+
+  const leaveForm = document.getElementById('leave-form') as HTMLFormElement;
+  const leaveStartInput = document.getElementById('leave-start') as HTMLInputElement;
+  const leaveEndInput = document.getElementById('leave-end') as HTMLInputElement;
+  const leaveHoursInput = document.getElementById('leave-hours') as HTMLInputElement;
+  const leaveListBody = document.getElementById('leave-list-body') as HTMLElement;
+  const leaveError = document.getElementById('leave-error') as HTMLElement;
+
+  // Auto-calculate default hours based on date range (business days * 8 hours)
+  function calculateDefaultHours() {
+    const startStr = leaveStartInput.value;
+    const endStr = leaveEndInput.value;
+    if (!startStr || !endStr) return;
+
+    const start = new Date(startStr);
+    const end = new Date(endStr);
+    if (isNaN(start.getTime()) || isNaN(end.getTime()) || start > end) return;
+
+    let businessDays = 0;
+    const current = new Date(start);
+    while (current <= end) {
+      const dayOfWeek = current.getDay();
+      if (dayOfWeek !== 0 && dayOfWeek !== 6) { // Not Sat or Sun
+        businessDays++;
+      }
+      current.setDate(current.getDate() + 1);
+    }
+    leaveHoursInput.value = (businessDays * 8).toString();
+  }
+
+  leaveStartInput.addEventListener('change', () => {
+    if (!leaveEndInput.value || new Date(leaveEndInput.value) < new Date(leaveStartInput.value)) {
+      leaveEndInput.value = leaveStartInput.value;
+    }
+    calculateDefaultHours();
+  });
+  
+  leaveEndInput.addEventListener('change', calculateDefaultHours);
+
+  // Handle addition of planned leave
+  leaveForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    leaveError.classList.add('hidden');
+    leaveError.textContent = '';
+
+    const description = (document.getElementById('leave-name') as HTMLInputElement).value.trim();
+    const startDate = leaveStartInput.value;
+    const endDate = leaveEndInput.value;
+    const hours = parseInt(leaveHoursInput.value, 10);
+
+    if (!description || !startDate || !endDate || isNaN(hours) || hours <= 0) {
+      showError('Please fill in all fields correctly.');
+      return;
+    }
+
+    if (new Date(startDate) > new Date(endDate)) {
+      showError('Start date cannot be after end date.');
+      return;
+    }
+
+    const newLeave: PlannedLeave = {
+      id: Math.random().toString(36).substring(2, 9),
+      description,
+      startDate,
+      endDate,
+      hours
+    };
+
+    window.plannedLeaves.push(newLeave);
+    renderLeaves();
+    
+    // Reset form fields
+    leaveForm.reset();
+    
+    // Trigger global recalculation
+    if (typeof window.updateCalculations === 'function') {
+      window.updateCalculations();
+    }
+  });
+
+  function showError(msg: string) {
+    leaveError.textContent = msg;
+    leaveError.classList.remove('hidden');
+  }
+
+  // Render leaves in the table
+  function renderLeaves() {
+    // Clear list
+    leaveListBody.innerHTML = '';
+
+    if (window.plannedLeaves.length === 0) {
+      const emptyRow = document.createElement('tr');
+      emptyRow.id = 'empty-leave-row';
+      emptyRow.innerHTML = `
+        <td colspan="5" class="p-8 text-center text-[#888888] italic">
+          No planned leave added yet. Simulate holidays above.
+        </td>
+      `;
+      leaveListBody.appendChild(emptyRow);
+      return;
+    }
+
+    // Sort leaves chronologically
+    window.plannedLeaves.sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+
+    window.plannedLeaves.forEach(leave => {
+      const row = document.createElement('tr');
+      row.className = 'hover:bg-[#1a1a1a] transition-colors border-b border-[#222222]';
+      row.innerHTML = `
+        <td class="p-3 text-white font-medium truncate max-w-[150px]" title="${leave.description}">${leave.description}</td>
+        <td class="p-3 text-[#888888] whitespace-nowrap">${formatDate(leave.startDate)}</td>
+        <td class="p-3 text-[#888888] whitespace-nowrap">${formatDate(leave.endDate)}</td>
+        <td class="p-3 text-white text-right tabular-nums font-semibold">${leave.hours}&nbsp;hrs</td>
+        <td class="p-3 text-center">
+          <button 
+            type="button" 
+            class="text-[#ff4d4d] hover:text-[#ff8080] text-[10px] font-mono uppercase font-bold tracking-wider cursor-pointer py-1 px-2 hover:bg-[#ff4d4d]/10 rounded transition-colors"
+            data-delete-id="${leave.id}"
+            aria-label="Delete planned leave: ${leave.description}"
+          >
+            Delete
+          </button>
+        </td>
+      `;
+      leaveListBody.appendChild(row);
+    });
+
+    // Wire up delete event listeners
+    const deleteButtons = leaveListBody.querySelectorAll('[data-delete-id]');
+    deleteButtons.forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const target = e.currentTarget as HTMLButtonElement;
+        const deleteId = target.getAttribute('data-delete-id');
+        window.plannedLeaves = window.plannedLeaves.filter(leave => leave.id !== deleteId);
+        renderLeaves();
+        if (typeof window.updateCalculations === 'function') {
+          window.updateCalculations();
+        }
+      });
+    });
+  }
+
+  function formatDate(dateStr: string): string {
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return dateStr;
+    return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  }
+</script>
